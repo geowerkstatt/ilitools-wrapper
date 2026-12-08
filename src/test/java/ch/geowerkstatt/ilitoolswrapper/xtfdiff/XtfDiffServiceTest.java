@@ -120,6 +120,16 @@ public final class XtfDiffServiceTest {
     }
 
     @Test
+    void diffAsksForTheExactLocationsOfTheChanges() {
+        sendBothTransferFiles(info());
+
+        assertNull(responseObserver.error());
+        IlitoolsRunnerMock.Arguments arguments = ilitoolsRunner.lastArguments();
+        assertNotNull(arguments, "The runner should have been invoked.");
+        assertTrue(arguments.args().contains("--exact-locations"), "The tool should write the exact location of each change, but the arguments were " + arguments.args());
+    }
+
+    @Test
     void diffFallsBackToTheOfficialRepository() {
         sendBothTransferFiles(info());
 

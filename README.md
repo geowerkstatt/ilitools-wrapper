@@ -296,12 +296,12 @@ Falls eine Datei grösser ist, muss sie auf mehrere Chunks aufgeteilt werden.
 
 ### Was das Tool vergleicht
 
-Gelesen im Quellcode des XTF-Diff-Tools 1.1.21:
+Gelesen im Quellcode des XTF-Diff-Tools 1.2.22:
 
 - Beide Stände müssen dieselbe INTERLIS-Version und dieselben Modelle verwenden. Sonst scheitert das Tool, und den Grund nennt nur das Log (`XTF files use different INTERLIS versions` bzw. `XTF files use different INTERLIS models`).
 - Das Tool ordnet die Objekte der beiden Stände über ihre OID einander zu und vergleicht deshalb nur Klassen und Assoziationen, die im Modell eine OID haben. Die übrigen überspringt es mit der Warnung `Class or Association "<Name>" has no stable OID.` im Log. Ein Modell ohne OID ergibt so ein leeres Diff, auch wenn sich die Daten unterscheiden.
 - Beide Dateien liest das Tool vollständig in den Speicher.
-- Für die Lagen (siehe [Ablauf der Antwort](#ablauf-der-antwort-2)) hält das Tool zusätzlich zu jeder Geometrie ein zweites WKT im Speicher, für die DMAV-Lieferung der Gemeinde Sauge rund 4 MB.
+- Für die Lagen (siehe [Ablauf der Antwort](#ablauf-der-antwort-2)) hält das Tool zusätzlich zu jeder Geometrie ein zweites WKT und ein Hex-WKB im Speicher, für die DMAV-Lieferung der Gemeinde Sauge je rund 4 MB.
 
 ### Ablauf der Antwort
 
@@ -312,7 +312,10 @@ Danach antwortet der Server mit `DiffResponse`-Nachrichten in folgender Reihenfo
 2. Die Log-Datei (`--logfile`) des XTF-Diff-Tools, aufgeteilt in `fileStart` und einen oder mehrere `chunk`s.
 3. Bei Erfolg das `DIFF_FILE` mit den Änderungen als JSON-Array, wie es die [OutputFileDescription.md](https://github.com/geowerkstatt/XTF-Diff-Tool/blob/main/OutputFileDescription.md) des Tools beschreibt, ebenfalls aufgeteilt in `fileStart` und `chunk`s.
 
-Der Wrapper ruft das Tool immer mit `--locations` auf, damit ein Client die Änderungen auf einer Karte zeigen kann: Jede Änderung trägt ihre Lage im alten und im neuen Stand (`oldLocation`, `newLocation`), sofern es eine gibt, als WKT nach OGC Simple Features in 2D.
+Der Wrapper ruft das Tool immer mit `--locations` und `--exact-locations` auf, damit ein Client die Änderungen auf einer Karte zeigen und in eine GIS-Datei schreiben kann. Jede Änderung trägt ihre Lage im alten und im neuen Stand, sofern es eine gibt, zweimal:
+
+- angenähert als WKT nach OGC Simple Features in 2D (`oldLocation`, `newLocation`);
+- exakt als ISO-WKB in 2D und Little Endian, geschrieben als Hex-String (`oldExactLocation`, `newExactLocation`), mit Bögen als `CIRCULARSTRING` und ungerundeten Koordinaten.
 
 ## Testen mit grpcurl
 
