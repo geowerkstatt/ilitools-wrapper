@@ -91,6 +91,16 @@ public final class XtfDiffIntegrationTest extends IlitoolsIntegrationTestBase {
     }
 
     @Test
+    public void testDiffLocatesTheChangesExactly() throws Exception {
+        DiffResult result = diff(FIRST_STATE, SECOND_STATE, "exact_locations.json");
+
+        assertTrue(result.success, "The diff should have succeeded. Log:\n" + result.log);
+        // The exact location is ISO WKB written as hex, and its first byte 01 says little endian.
+        Pattern exactLocation = Pattern.compile("\"(old|new)ExactLocation\"\\s*:\\s*\"01[0-9A-F]+\"");
+        assertTrue(exactLocation.matcher(result.diff).find(), "The diff should locate the changes exactly. Diff:\n" + result.diff);
+    }
+
+    @Test
     public void testDiffOfDifferentInterlisVersionsReturnsTheLogAlone() throws Exception {
         DiffResult result = diff(FIRST_STATE_INTERLIS_2_3, SECOND_STATE, "different_versions.json");
 
