@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Invokes an INTERLIS command-line tool as an external process. Implementations resolve the executable for
@@ -84,12 +86,25 @@ public interface IlitoolsRunner {
      * @param args the command-line arguments passed to the tool, in order
      * @param timeout an optional {@link Timeout} specifying the maximum duration to wait for the process to complete
      * @param useSessionCache whether to set up a cache directory for the tool execution
-     * @return a CompletableFuture that completes or fails when the process exits or times out
+     * @return a CompletableFuture that completes when the process exits with code 0, and fails when it exits with another
+     *         code or when the timeout elapses; {@link #timedOut} tells the two failures apart
      * @throws IOException if the tool cannot be located or started
      * @throws IllegalArgumentException if a non-empty {@code toolVersion} is not in {@link #availableVersions}
      * @throws IllegalStateException if the default version cannot be resolved or its jar is missing
      */
     CompletableFuture<Void> run(Tool tool, String toolVersion, List<String> args, @Nullable Timeout timeout, boolean useSessionCache) throws IOException;
+
+    /**
+     * Tells whether a run failed because its timeout elapsed, rather than because the tool exited with an error.
+     *
+     * @param failure the exception the future returned by {@link #run} failed with
+     * @return {@code true} if the timeout elapsed
+     */
+    static boolean timedOut(Throwable failure) {
+        // IlitoolsProcessRunner builds its future with thenCompose, which wraps the TimeoutException in a CompletionException.
+        return failure instanceof TimeoutException
+                || (failure instanceof CompletionException && failure.getCause() instanceof TimeoutException);
+    }
 
     /**
      * The versions of the given tool this deployment offers, which is what a request may select.

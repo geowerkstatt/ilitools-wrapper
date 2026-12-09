@@ -309,6 +309,11 @@ public final class IlivalidatorService extends IlivalidatorServiceGrpc.Ilivalida
                     }
                     if (throwable != null) {
                         LOGGER.warning("Validating data with ilivalidator failed: " + throwable);
+                        if (IlitoolsRunner.timedOut(throwable)) {
+                            // A timeout says nothing about the data, so the client must not receive it as a failed validation.
+                            cancelWithError(Status.ABORTED.withDescription("The ilivalidator process timed out."));
+                            return null;
+                        }
                     }
 
                     boolean success = throwable == null;

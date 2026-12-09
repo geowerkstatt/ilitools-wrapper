@@ -248,6 +248,11 @@ public final class XtfDiffService extends XtfDiffServiceGrpc.XtfDiffServiceImplB
                     }
                     if (throwable != null) {
                         LOGGER.warning("Comparing the transfer files with the XTF-Diff-Tool failed: " + throwable);
+                        if (IlitoolsRunner.timedOut(throwable)) {
+                            // A timeout says nothing about the data, so the client must not receive it as a failed diff.
+                            cancelWithError(Status.ABORTED.withDescription("The XTF-Diff-Tool process timed out."));
+                            return null;
+                        }
                     }
 
                     boolean success = throwable == null;

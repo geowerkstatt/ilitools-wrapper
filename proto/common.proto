@@ -7,6 +7,8 @@ option csharp_namespace = "Geowerkstatt.IlitoolsWrapperApi.Common";
 
 package ilitoolswrapper.common;
 
+// Whether the tool succeeded. A run that exceeds the timeout of the deployment sends no StatusUpdate: the call ends
+// with ABORTED, like other faults of the wrapper.
 message StatusUpdate {
   bool success = 1;
 }
