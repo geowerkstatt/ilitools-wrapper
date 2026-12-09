@@ -193,6 +193,8 @@ Nach der Verarbeitung antwortet der Server mit `ConvertResponse`-Nachrichten in 
 2. Die Log-Datei und XTF-Log-Datei des ili2gpkg-Prozesses, jeweils aufgeteilt in `fileStart` und einen oder mehrere `chunk`s.
 3. Bei Erfolg wird zusätzlich die Ausgabedatei der Operation gesendet, ebenfalls aufgeteilt in `fileStart` und `chunk`s.
 
+Bricht der Wrapper die Verarbeitung nach dem Timeout (`PROCESSING_TIMEOUT_MINUTES`) ab, endet der Aufruf stattdessen mit dem gRPC-Status `ABORTED`, ohne `StatusUpdate` und ohne Dateien.
+
 ## Ilivalidator service
 
 Der `IlivalidatorService` kapselt das Kommandozeilen-Tool `ilivalidator`, das INTERLIS-Transferdateien gegen ihre Modelle validiert.
@@ -267,7 +269,7 @@ Nach der Verarbeitung antwortet der Server mit `ValidateResponse`-Nachrichten in
 2. Die Text-Logdatei (`--log`) des ilivalidator-Prozesses, aufgeteilt in `fileStart` und einen oder mehrere `chunk`s.
 3. Die XTF-Logdatei (`--xtflog`) mit den strukturierten Validierungsergebnissen, ebenfalls aufgeteilt in `fileStart` und `chunk`s.
 
-Beide Logdateien werden immer zurückgegeben, auch im Fehlerfall, da sie die eigentlichen Validierungsergebnisse enthalten.
+Beide Logdateien werden auch im Fehlerfall zurückgegeben, da sie die eigentlichen Validierungsergebnisse enthalten. Bricht der Wrapper die Validierung nach dem Timeout (`PROCESSING_TIMEOUT_MINUTES`) ab, endet der Aufruf dagegen mit dem gRPC-Status `ABORTED`, ohne `StatusUpdate` und ohne Logdateien.
 
 ## XtfDiff service
 
@@ -311,6 +313,8 @@ Danach antwortet der Server mit `DiffResponse`-Nachrichten in folgender Reihenfo
 1. Ein `StatusUpdate`, das angibt, ob der Vergleich gelang.
 2. Die Log-Datei (`--logfile`) des XTF-Diff-Tools, aufgeteilt in `fileStart` und einen oder mehrere `chunk`s.
 3. Bei Erfolg das `DIFF_FILE` mit den Änderungen als JSON-Array, wie es die [OutputFileDescription.md](https://github.com/geowerkstatt/XTF-Diff-Tool/blob/main/OutputFileDescription.md) des Tools beschreibt, ebenfalls aufgeteilt in `fileStart` und `chunk`s.
+
+Bricht der Wrapper den Vergleich nach dem Timeout (`PROCESSING_TIMEOUT_MINUTES`) ab, endet der Aufruf stattdessen mit dem gRPC-Status `ABORTED`, ohne `StatusUpdate` und ohne Dateien.
 
 Der Wrapper ruft das Tool immer mit `--locations` und `--exact-locations` auf, damit ein Client die Änderungen auf einer Karte zeigen und in eine GIS-Datei schreiben kann. Jede Änderung trägt ihre Lage im alten und im neuen Stand, sofern es eine gibt, zweimal:
 

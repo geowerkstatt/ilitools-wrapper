@@ -28,7 +28,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -265,6 +268,19 @@ public final class XtfDiffServiceTest {
         // The log says why the tool failed, for example two transfer files of different models; a diff does not exist.
         assertNull(responseObserver.error());
         assertHasResponses(false, XtfDiffFileType.LOG_FILE);
+    }
+
+    @Test
+    void abortsTheCallWhenTheToolTimesOut() {
+        // Wrapped the way the services see the failure of a real run whose timeout elapsed.
+        ilitoolsRunner.failRunWith(new CompletionException(new TimeoutException("Tool XTF_DIFF timed out.")));
+
+        sendBothTransferFiles(info());
+
+        assertThrows(ExecutionException.class, () -> responseObserver.completion().get(10, TimeUnit.SECONDS));
+        assertNotNull(responseObserver.error());
+        assertEquals(Status.Code.ABORTED, statusCodeOf(responseObserver.error()));
+        assertTrue(responseObserver.values().isEmpty(), "A timeout must not reach the client as a failed diff.");
     }
 
     @Test

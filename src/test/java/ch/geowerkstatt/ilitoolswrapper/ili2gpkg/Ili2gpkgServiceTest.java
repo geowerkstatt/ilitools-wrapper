@@ -30,7 +30,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -677,6 +680,23 @@ public final class Ili2gpkgServiceTest {
 
         assertNull(responseObserver.error());
         assertHasResponses(false, Ili2gpkgFileType.LOG_FILE, Ili2gpkgFileType.XTF_LOG_FILE);
+    }
+
+    @Test
+    void abortsTheCallWhenTheToolTimesOut() {
+        // Wrapped the way the services see the failure of a real run whose timeout elapsed.
+        ilitoolsRunner.failRunWith(new CompletionException(new TimeoutException("Tool ILI2GPKG timed out.")));
+        StreamObserver<ConvertRequest> requestObserver = service.convert(responseObserver);
+
+        requestObserver.onNext(info());
+        requestObserver.onNext(fileStart(Ili2gpkgFileType.MODEL_FILE));
+        requestObserver.onNext(chunk("data"));
+        requestObserver.onCompleted();
+
+        assertThrows(ExecutionException.class, () -> responseObserver.completion().get(10, TimeUnit.SECONDS));
+        assertNotNull(responseObserver.error());
+        assertEquals(Status.Code.ABORTED, statusCodeOf(responseObserver.error()));
+        assertTrue(responseObserver.values().isEmpty(), "A timeout must not reach the client as a failed processing.");
     }
 
     @Test

@@ -87,4 +87,22 @@ public final class IlitoolsProcessRunnerTest {
             }
         }
     }
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    void runFailsAsTimedOutWhenTheTimeoutElapses() throws Exception {
+        try (NeverRespondingServer server = NeverRespondingServer.start()) {
+            // The tool waits for a transfer file the server never sends, so only the timeout ends the run.
+            CompletableFuture<Void> runFuture = new IlitoolsProcessRunner().run(
+                    IlitoolsRunner.Tool.ILIVALIDATOR,
+                    "",
+                    List.of(server.baseUrl() + "transfer.xtf"),
+                    new IlitoolsRunner.Timeout(1, TimeUnit.SECONDS),
+                    false);
+
+            // Asked through handle like in the services, so the check sees the failure as they receive it.
+            boolean timedOut = runFuture.handle((_, throwable) -> throwable != null && IlitoolsRunner.timedOut(throwable)).get();
+            assertTrue(timedOut, "The run should fail as timed out once its timeout elapses.");
+        }
+    }
 }

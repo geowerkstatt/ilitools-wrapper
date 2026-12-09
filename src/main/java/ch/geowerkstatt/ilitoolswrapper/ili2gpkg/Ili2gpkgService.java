@@ -315,6 +315,11 @@ public final class Ili2gpkgService extends Ili2gpkgServiceGrpc.Ili2gpkgServiceIm
                     }
                     if (throwable != null) {
                         LOGGER.warning("Processing data with ili2gpkg failed: " + throwable);
+                        if (IlitoolsRunner.timedOut(throwable)) {
+                            // A timeout says nothing about the data, so the client must not receive it as a failed processing.
+                            cancelWithError(Status.ABORTED.withDescription("The ili2gpkg process timed out."));
+                            return null;
+                        }
                     }
 
                     boolean success = throwable == null;

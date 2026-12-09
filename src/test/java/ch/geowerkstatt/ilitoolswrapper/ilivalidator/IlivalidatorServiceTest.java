@@ -27,7 +27,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -410,6 +413,23 @@ public final class IlivalidatorServiceTest {
 
         assertNull(responseObserver.error());
         assertHasResponses(false, IlivalidatorFileType.LOG_FILE, IlivalidatorFileType.XTF_LOG_FILE);
+    }
+
+    @Test
+    void abortsTheCallWhenTheToolTimesOut() {
+        // Wrapped the way the services see the failure of a real run whose timeout elapsed.
+        ilitoolsRunner.failRunWith(new CompletionException(new TimeoutException("Tool ILIVALIDATOR timed out.")));
+        StreamObserver<ValidateRequest> requestObserver = service.validate(responseObserver);
+
+        requestObserver.onNext(info());
+        requestObserver.onNext(fileStart(IlivalidatorFileType.TRANSFER_FILE_XTF));
+        requestObserver.onNext(chunk("data"));
+        requestObserver.onCompleted();
+
+        assertThrows(ExecutionException.class, () -> responseObserver.completion().get(10, TimeUnit.SECONDS));
+        assertNotNull(responseObserver.error());
+        assertEquals(Status.Code.ABORTED, statusCodeOf(responseObserver.error()));
+        assertTrue(responseObserver.values().isEmpty(), "A timeout must not reach the client as a failed validation.");
     }
 
     @Test
